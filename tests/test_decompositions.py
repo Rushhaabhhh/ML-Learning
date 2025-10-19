@@ -16,3 +16,13 @@ def test_lu_validates_rhs_and_singular_matrix():
     with pytest.raises(ValueError):
         solve_linear([[1.]], [])
     assert determinant([[1., 1.], [1., 1.]]) == 0
+
+
+def test_qr_least_squares_and_orthogonality():
+    from ml_masterclass.math_core.decompositions import is_orthogonal, qr_decomposition, qr_least_squares
+    a = [[1., 0.], [1., 1.], [1., 2.]]
+    q, r = qr_decomposition(a)
+    assert is_orthogonal(q)
+    for row, expected in zip(matmul(q, r), a):
+        assert row == pytest.approx(expected)
+    assert qr_least_squares(a, [1., 3., 5.]) == pytest.approx([1, 2])

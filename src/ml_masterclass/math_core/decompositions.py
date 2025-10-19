@@ -75,3 +75,48 @@ def inverse(a: Matrix) -> Matrix:
         raise ValueError("Matrix inverse requires a square matrix")
     inv_cols = [solve_linear(a, [1.0 if i == j else 0.0 for i in range(n)]) for j in range(n)]
     return transpose(inv_cols)
+
+
+def qr_decomposition(a: Matrix) -> tuple[Matrix, Matrix]:
+    """Modified Gram-Schmidt QR decomposition: A = Q R (m >= n, orthonormal columns in Q)."""
+    m, n = shape(a)
+    if m < n:
+        raise ValueError("QR requires rows >= cols")
+    cols_a = transpose(a)
+    q_cols: list[Vector] = []
+    r = zeros(n, n)
+
+    for j in range(n):
+        v = cols_a[j][:]
+        for i in range(j):
+            r[i][j] = dot(q_cols[i], v)
+            v = [v[k] - r[i][j] * q_cols[i][k] for k in range(m)]
+        norm_v = l2_norm(v)
+        if norm_v < 1e-12:
+            raise ValueError("Columns are linearly dependent")
+        r[j][j] = norm_v
+        q_cols.append([x / norm_v for x in v])
+
+    return transpose(q_cols), r
+
+
+def qr_least_squares(a: Matrix, b: Vector) -> Vector:
+    """Solve min_x ||A x - b||_2 stably via QR: R x = Q^T b."""
+    q, r = qr_decomposition(a)
+    qtb = matvec(transpose(q), b)
+    n = len(r)
+    x = [0.0] * n
+    for i in range(n - 1, -1, -1):
+        x[i] = (qtb[i] - sum(r[i][j] * x[j] for j in range(i + 1, n))) / r[i][i]
+    return x
+
+
+def is_orthogonal(q: Matrix, tol: float = 1e-7) -> bool:
+    qt = transpose(q)
+    n = len(qt)
+    for i in range(n):
+        for j in range(n):
+            expected = 1.0 if i == j else 0.0
+            if not math.isclose(dot(qt[i], qt[j]), expected, abs_tol=tol):
+                return False
+    return True
