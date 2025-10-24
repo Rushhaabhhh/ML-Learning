@@ -86,3 +86,50 @@ def jacobi_eigen_symmetric(
     vals = [ep[0] for ep in eigenpairs]
     vecs = transpose([ep[1] for ep in eigenpairs])
     return vals, vecs
+
+
+def svd_thin(a: Matrix) -> tuple[Matrix, Vector, Matrix]:
+    """Compute thin SVD `A = U diag(S) V^T` using Jacobi eigendecomposition of `A^T A` (or `A A^T`)."""
+    m, n = shape(a)
+    if m >= n:
+        ata = matmul(transpose(a), a)
+        eigvals, v = jacobi_eigen_symmetric(ata)
+        singular_values = [math.sqrt(max(0.0, ev)) for ev in eigvals]
+        v_cols = transpose(v)
+        u_cols: list[Vector] = []
+        for idx, sigma in enumerate(singular_values):
+            if sigma > 1e-10:
+                av = matvec(a, v_cols[idx])
+                u_cols.append([x / sigma for x in av])
+            else:
+                # Complete orthonormal basis vector if singular value is zero
+                for axis in range(m):
+                    cand = [float(i == axis) for i in range(m)]
+                    for prev in u_cols:
+                        proj = dot(prev, cand)
+                        cand = [x - proj * y for x, y in zip(cand, prev)]
+                    norm_c = l2_norm(cand)
+                    if norm_c > 1e-10:
+                        u_cols.append([x / norm_c for x in cand])
+                        break
+                else:
+                    raise ArithmeticError("could not complete the orthonormal SVD basis")
+        return transpose(u_cols), singular_values, transpose(v)
+    else:
+        u_t, s_vals, vt_t = svd_thin(transpose(a))
+        return transpose(vt_t), s_vals, transpose(u_t)
+
+
+def low_rank_approx(a: Matrix, k: int) -> Matrix:
+    """Optimal rank-k approximation `U_k diag(S_k) V_k^T` (Eckart-Young-Mirsky theorem)."""
+    u, s, vt = svd_thin(a)
+    r = min(k, len(s))
+    m, _ = shape(u)
+    _, n = shape(vt)
+    out = zeros(m, n)
+    for idx in range(r):
+        sigma = s[idx]
+        for i in range(m):
+            for j in range(n):
+                out[i][j] += sigma * u[i][idx] * vt[idx][j]
+    return out
