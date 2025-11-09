@@ -46,7 +46,7 @@ Track links are added as the relevant lessons land.
 | --- | --- | --- | --- |
 | **Atlas** | [`docs/resources.md`](docs/resources.md) & [`docs/papers.md`](docs/papers.md) | — | Textbooks, Stanford/MIT courses, YouTube lectures, 25+ seminal arXiv papers |
 | **01** | [`docs/math/01-linear-algebra.md`](docs/math/01-linear-algebra.md), [`02-matrix-calculus.md`](docs/math/02-matrix-calculus.md) | `src/ml_masterclass/math_core/` | Vectors/Matrices, LU, QR, Power/Jacobi Eigen, SVD low-rank, Jacobians & Hessians |
-| **02** | [`docs/math/03-probability-statistics.md`](docs/math/03-probability-statistics.md), `04-information-theory.md`, `05-statistical-learning-theory.md` | `src/ml_masterclass/math_core/` | PDF/CDF, MLE/MAP, Bootstrap & Hypothesis tests, Entropy/KL/JS/MI, Bias-Variance |
+| **02** | [`docs/math/03-probability-statistics.md`](docs/math/03-probability-statistics.md), [`04-information-theory.md`](docs/math/04-information-theory.md), `05-statistical-learning-theory.md` | `src/ml_masterclass/math_core/` | PDF/CDF, MLE/MAP, Bootstrap & Hypothesis tests, Entropy/KL/JS/MI, Bias-Variance |
 | **03** | `docs/math/06-optimization.md` | `src/ml_masterclass/optimization/` | GD/SGD/Mini-Batch, Momentum/NAG, AdaGrad/RMSProp/Adam/AdamW, Schedulers, Newton & L-BFGS |
 | **04** | `docs/ml-systems/01-feature-engineering-pipelines.md` | `src/ml_masterclass/data_eval/` | Scalers, OneHot, Imputers, Pipeline, Stratified/TS CV, ROC/PR-AUC, ECE/Brier, Grid/Random Search |
 | **05** | `docs/classical-ml/01-linear-models-regularization.md`, `02-svm-kernels.md` | `src/ml_masterclass/classical/` | OLS (Normal/QR), Ridge/Lasso/ElasticNet, Logistic & Softmax, Naive Bayes, RBF Kernel SVM (SMO) |
