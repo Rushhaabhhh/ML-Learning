@@ -11,15 +11,31 @@ Example = TypeVar("Example")
 
 
 class SGD:
-    def __init__(self, lr: float = 0.01) -> None:
-        if lr <= 0:
-            raise ValueError("learning rate must be positive")
+    """Gradient Descent with optional classical Momentum or Nesterov acceleration."""
+
+    def __init__(self, lr: float = 0.01, momentum: float = 0.0, nesterov: bool = False) -> None:
+        if lr <= 0 or not 0 <= momentum < 1:
+            raise ValueError("invalid learning rate or momentum")
         self.lr = lr
+        self.momentum = momentum
+        self.nesterov = nesterov
+        self._v: Vector | None = None
 
     def step(self, params: Vector, grad: Vector) -> Vector:
-        if len(params) != len(grad):
-            raise ValueError("gradient and parameters must have the same dimension")
-        return [p - self.lr * g for p, g in zip(params, grad)]
+        if len(params) != len(grad) or (self._v is not None and len(self._v) != len(params)):
+            raise ValueError("gradient and optimizer state must match the parameters")
+        if self._v is None:
+            self._v = [0.0] * len(params)
+        out = list(params)
+        for i in range(len(params)):
+            v_prev = self._v[i]
+            v_new = self.momentum * v_prev + grad[i]
+            self._v[i] = v_new
+            if self.nesterov:
+                out[i] -= self.lr * (grad[i] + self.momentum * v_new)
+            else:
+                out[i] -= self.lr * v_new
+        return out
 
 
 def minimize_first_order(grad_fn, x0, optimizer, steps=500):
