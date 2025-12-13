@@ -73,3 +73,40 @@ def pr_auc_score(y_true: Sequence[int], y_scores: Sequence[float]) -> float:
         seen += size
         area += count * tp / seen
     return area / pos
+
+
+def mse(y_true: Sequence[float], y_pred: Sequence[float]) -> float:
+    return sum((a - b) ** 2 for a, b in zip(y_true, y_pred)) / len(y_true)
+
+
+def mae(y_true: Sequence[float], y_pred: Sequence[float]) -> float:
+    return sum(abs(a - b) for a, b in zip(y_true, y_pred)) / len(y_true)
+
+
+def r2_score(y_true: Sequence[float], y_pred: Sequence[float]) -> float:
+    mean_y = sum(y_true) / len(y_true)
+    ss_res = sum((a - b) ** 2 for a, b in zip(y_true, y_pred))
+    ss_tot = sum((a - mean_y) ** 2 for a in y_true)
+    return 1.0 - (ss_res / ss_tot) if ss_tot > 0 else 0.0
+
+
+def brier_score(y_true: Sequence[int], y_prob: Sequence[float]) -> float:
+    return sum((yt - p) ** 2 for yt, p in zip(y_true, y_prob)) / len(y_true)
+
+
+def expected_calibration_error(y_true: Sequence[int], y_prob: Sequence[float], n_bins: int = 10) -> float:
+    """Expected Calibration Error (ECE): weighted gap between confidence and empirical accuracy."""
+    n = len(y_true)
+    ece = 0.0
+    for b in range(n_bins):
+        lo, hi = b / n_bins, (b + 1) / n_bins
+        idxs = [
+            i for i, p in enumerate(y_prob)
+            if (lo <= p < hi) or (b == n_bins - 1 and p == 1.0)
+        ]
+        if not idxs:
+            continue
+        avg_conf = sum(y_prob[i] for i in idxs) / len(idxs)
+        avg_acc = sum(y_true[i] for i in idxs) / len(idxs)
+        ece += (len(idxs) / n) * abs(avg_acc - avg_conf)
+    return ece
