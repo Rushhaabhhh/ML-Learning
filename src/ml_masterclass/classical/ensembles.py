@@ -72,3 +72,60 @@ class BaggingClassifier(RandomForestClassifier):
             raise ValueError("training features are required")
         self.max_features = len(x[0])
         return super().fit(x, y)
+
+
+class AdaBoostClassifier:
+    """Multiclass SAMME with weighted one-level decision stumps."""
+
+    def __init__(self, n_estimators=20):
+        self.n_estimators = n_estimators
+        self.stumps_ = []
+        self.fallback_ = None
+
+    def fit(self, x, y):
+        if not x or not x[0] or len(x) != len(y):
+            raise ValueError("aligned training data with at least one feature is required")
+        self.fallback_ = Counter(y).most_common(1)[0][0]
+        self.stumps_ = []
+        classes = len(set(y))
+        if classes < 2:
+            return self
+        weights = [1.0 / len(y)] * len(y)
+        for _ in range(self.n_estimators):
+            best_error = float("inf")
+            best = None
+            for feature in range(len(x[0])):
+                values = sorted({row[feature] for row in x})
+                for a, b in zip(values, values[1:]):
+                    cut = (a+b)/2
+                    left, right = Counter(), Counter()
+                    for row, label, weight in zip(x, y, weights):
+                        (left if row[feature] <= cut else right)[label] += weight
+                    lc, rc = left.most_common(1)[0][0], right.most_common(1)[0][0]
+                    misses = [(lc if row[feature] <= cut else rc) != label for row,label in zip(x,y)]
+                    error = sum(w for w, miss in zip(weights, misses) if miss)
+                    if error < best_error:
+                        best_error, best = error, (feature, cut, lc, rc, misses)
+            if best is None or best_error >= 1 - 1/classes:
+                break
+            feature, cut, lc, rc, misses = best
+            error = max(1e-12, best_error)
+            alpha = math.log((1-error)/error) + math.log(classes - 1)
+            self.stumps_.append((feature, cut, lc, rc, alpha))
+            if not best_error:
+                break
+            weights = [w * (math.exp(alpha) if miss else 1) for w,miss in zip(weights,misses)]
+            total = sum(weights)
+            weights = [w/total for w in weights]
+        return self
+
+    def predict(self, x):
+        if self.fallback_ is None:
+            raise ValueError("fit the classifier first")
+        predictions = []
+        for row in x:
+            votes = Counter()
+            for feature, cut, lc, rc, alpha in self.stumps_:
+                votes[lc if row[feature] <= cut else rc] += alpha
+            predictions.append(votes.most_common(1)[0][0] if votes else self.fallback_)
+        return predictions
