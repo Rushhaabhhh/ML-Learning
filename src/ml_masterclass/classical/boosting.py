@@ -76,3 +76,50 @@ class GradientBoostingClassifier:
 
     def predict(self, x: Matrix) -> list[int]:
         return [1 if p >= 0.5 else 0 for p in self.predict_proba(x)]
+
+
+def xgboost_split_gain(
+    grad_left: float,
+    hess_left: float,
+    grad_right: float,
+    hess_right: float,
+    reg_lambda: float = 1.0,
+    gamma: float = 0.0,
+) -> float:
+    """Exact XGBoost (Chen & Guestrin, 2016) 2nd-order Taylor split gain formula."""
+    score_l = (grad_left**2) / (hess_left + reg_lambda)
+    score_r = (grad_right**2) / (hess_right + reg_lambda)
+    score_p = ((grad_left + grad_right) ** 2) / (hess_left + hess_right + reg_lambda)
+    return 0.5 * (score_l + score_r - score_p) - gamma
+
+def xgboost_leaf_weight(sum_grad: float, sum_hess: float, reg_lambda: float = 1.0) -> float:
+    """Optimal regularized leaf weight w* = -G / (H + lambda)."""
+    return -sum_grad / (sum_hess + reg_lambda)
+
+
+def histogram_split_gain(gradients, hessians, bins, n_bins, reg_lambda=1.0, gamma=0.0):
+    """Return the best occupied bin boundary and its positive second-order gain."""
+    if not gradients or len(gradients) != len(hessians) or len(bins) != len(gradients):
+        raise ValueError("provide aligned nonempty histograms")
+    if n_bins < 2 or reg_lambda <= 0 or any(h < 0 for h in hessians):
+        raise ValueError("need at least two bins, positive regularization and nonnegative Hessians")
+    counts, g, h = [0]*n_bins, [0.]*n_bins, [0.]*n_bins
+    for grad,hess,index in zip(gradients,hessians,bins):
+        if not 0 <= index < n_bins:
+            raise ValueError("bin index out of range")
+        counts[index] += 1
+        g[index] += grad
+        h[index] += hess
+    total_g, total_h = sum(g), sum(h)
+    left_n, left_g, left_h = 0, 0., 0.
+    best_bin, best_gain = None, 0.
+    for index in range(n_bins-1):
+        left_n += counts[index]
+        left_g += g[index]
+        left_h += h[index]
+        if not 0 < left_n < len(bins):
+            continue
+        gain = xgboost_split_gain(left_g,left_h,total_g-left_g,total_h-left_h,reg_lambda,gamma)
+        if gain > best_gain:
+            best_bin, best_gain = index, gain
+    return best_bin,best_gain

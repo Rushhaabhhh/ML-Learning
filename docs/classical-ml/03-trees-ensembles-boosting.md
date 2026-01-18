@@ -20,3 +20,11 @@ w_j^* = -\frac{\sum_{i \in I_j} g_i}{\sum_{i \in I_j} h_i + \lambda}, \qquad \te
 $$
 
 - Code: `src/ml_masterclass/classical/trees.py`, `ensembles.py`, `boosting.py`
+
+
+### Histogram split search
+
+Accumulate the first and second derivatives in each feature bin, then
+scan cumulative left-bin sums. Right-bin sums follow by subtraction from
+the totals. This compares the gain from grouped thresholds with the
+exact per-threshold search, which can consider splits inside each bin.
