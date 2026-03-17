@@ -20,3 +20,14 @@ For a scalar loss $L: \mathbb{R}^P \to \mathbb{R}$ with millions of parameters $
 - **Inverted Dropout** scales active activations by $\frac{1}{1 - p}$ during training so test-time inference requires zero rescaling.
 
 - Code: `src/ml_masterclass/deep_learning/` (`autograd.py`, `activations.py`, `init.py`, `mlp.py`, `norm_dropout.py`)
+
+
+## Gradient checks and diagnostics
+
+Compare an analytic gradient to a centered finite difference on a
+small model before training. During training, log gradient norms by
+layer across many steps. Persistently tiny early-layer norms can
+signal vanishing gradients, while rapidly growing norms can indicate
+exploding gradients. Inspect non-finite values separately and compare
+against the scale of parameters and activations before changing the
+model or applying gradient clipping.
