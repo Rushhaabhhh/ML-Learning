@@ -60,3 +60,40 @@ def conv2d_backward(
     h_in, w_in = len(img), len(img[0])
     grad_img = [[grad_padded[r + pad][c + pad] for c in range(w_in)] for r in range(h_in)]
     return grad_img, grad_kernel, grad_bias
+
+
+def max_pool2d(img: Matrix, size: int = 2, stride: int | None = None) -> Matrix:
+    s = stride or size
+    h, w = len(img), len(img[0])
+    out_h = (h - size) // s + 1
+    out_w = (w - size) // s + 1
+    return [
+        [
+            max(img[r * s + dr][c * s + dc] for dr in range(size) for dc in range(size))
+            for c in range(out_w)
+        ]
+        for r in range(out_h)
+    ]
+
+def avg_pool2d(img: Matrix, size: int = 2, stride: int | None = None) -> Matrix:
+    s = stride or size
+    h, w = len(img), len(img[0])
+    out_h = (h - size) // s + 1
+    out_w = (w - size) // s + 1
+    area = float(size * size)
+    return [
+        [
+            sum(img[r * s + dr][c * s + dc] for dr in range(size) for dc in range(size)) / area
+            for c in range(out_w)
+        ]
+        for r in range(out_h)
+    ]
+
+def global_avg_pool2d(img: Matrix) -> float:
+    total = sum(v for row in img for v in row)
+    return total / (len(img) * len(img[0]))
+
+
+def flatten2d(image: Matrix) -> list[float]:
+    """Flatten a feature map in row-major order."""
+    return [element for row in image for element in row]
