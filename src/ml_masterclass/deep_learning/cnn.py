@@ -97,3 +97,22 @@ def global_avg_pool2d(img: Matrix) -> float:
 def flatten2d(image: Matrix) -> list[float]:
     """Flatten a feature map in row-major order."""
     return [element for row in image for element in row]
+
+
+def depthwise_separable_conv2d(
+    channels: list[Matrix],
+    dw_kernels: list[Matrix],
+    pw_weights: list[list[float]],
+    pad: int = 1,
+) -> list[Matrix]:
+    """MobileNet-style Depthwise Conv (per-channel spatial) + 1x1 Pointwise projection."""
+    dw_maps = [conv2d_forward(ch, k, pad=pad) for ch, k in zip(channels, dw_kernels)]
+    h, w = len(dw_maps[0]), len(dw_maps[0][0])
+    out_channels: list[Matrix] = []
+    for weights in pw_weights:
+        out = zeros(h, w)
+        for r in range(h):
+            for c in range(w):
+                out[r][c] = sum(weights[ci] * dw_maps[ci][r][c] for ci in range(len(dw_maps)))
+        out_channels.append(out)
+    return out_channels

@@ -20,3 +20,9 @@ def test_pooling_and_flatten_orders():
     assert avg_pool2d(x) == [[4.]]
     assert global_avg_pool2d(x) == 4.
     assert flatten2d(x) == [1.,3.,5.,7.]
+
+
+def test_depthwise_then_pointwise_matches_channelwise_reference():
+    from ml_masterclass.deep_learning.cnn import depthwise_separable_conv2d
+    x = [[[1.,2.],[3.,4.]],[[5.,6.],[7.,8.]]]
+    assert depthwise_separable_conv2d(x,[[[2.]],[[3.]]],[[1.,1.]],pad=0) == [[[17.,22.],[27.,32.]]]
