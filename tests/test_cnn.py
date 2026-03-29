@@ -26,3 +26,13 @@ def test_depthwise_then_pointwise_matches_channelwise_reference():
     from ml_masterclass.deep_learning.cnn import depthwise_separable_conv2d
     x = [[[1.,2.],[3.,4.]],[[5.,6.],[7.,8.]]]
     assert depthwise_separable_conv2d(x,[[[2.]],[[3.]]],[[1.,1.]],pad=0) == [[[17.,22.],[27.,32.]]]
+
+
+def test_residual_skip_preserves_gradient_when_branch_is_zero():
+    from ml_masterclass.deep_learning.resnet import residual_block_autograd
+    from ml_masterclass.deep_learning.autograd import Value
+    x = [Value(2.),Value(3.)]
+    zeros = [[Value(0.),Value(0.)],[Value(0.),Value(0.)]]
+    assert [v.data for v in residual_block_autograd(x,zeros,zeros)] == [2,3]
+    sum(residual_block_autograd(x,zeros,zeros), Value(0.)).backward()
+    assert [v.grad for v in x] == [1,1]
