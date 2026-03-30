@@ -36,3 +36,11 @@ def test_residual_skip_preserves_gradient_when_branch_is_zero():
     assert [v.data for v in residual_block_autograd(x,zeros,zeros)] == [2,3]
     sum(residual_block_autograd(x,zeros,zeros), Value(0.)).backward()
     assert [v.grad for v in x] == [1,1]
+
+
+def test_cnn_classifies_two_synthetic_digit_patterns():
+    from ml_masterclass.deep_learning.resnet import TinyPatternCNN
+    zero = [[1.,1.,1.,1.],[1.,0.,0.,1.],[1.,0.,0.,1.],[1.,1.,1.,1.]]
+    one = [[0.,1.,0.,0.] for _ in range(4)]
+    model = TinyPatternCNN().fit([zero,one,zero,one],[0,1,0,1],epochs=300)
+    assert model.predict([zero,one]) == [0,1]
