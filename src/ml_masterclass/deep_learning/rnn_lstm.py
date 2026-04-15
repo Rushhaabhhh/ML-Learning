@@ -60,3 +60,50 @@ class VanillaRNNCell:
 
             dh_next = [sum(self.w_hh[r][c] * dtanh[r] for r in range(self.hidden_dim)) for c in range(self.hidden_dim)]
         return dw_xh, dw_hh, db_h
+
+
+class LSTMCell:
+    """Hochreiter & Schmidhuber (1997): Forget, Input, Candidate, Output gates + additive cell state."""
+
+    def __init__(self, input_dim: int, hidden_dim: int, seed: int = 42) -> None:
+        rng = random.Random(seed)
+        concat_dim = input_dim + hidden_dim
+        self.hidden_dim = hidden_dim
+        self.wf = _init_mat(hidden_dim, concat_dim, rng)
+        self.wi = _init_mat(hidden_dim, concat_dim, rng)
+        self.wg = _init_mat(hidden_dim, concat_dim, rng)
+        self.wo = _init_mat(hidden_dim, concat_dim, rng)
+        # Positive forget-gate bias (+1.0) helps preserve long-range memory at init!
+        self.bf = [1.0] * hidden_dim
+        self.bi = [0.0] * hidden_dim
+        self.bg = [0.0] * hidden_dim
+        self.bo = [0.0] * hidden_dim
+
+    def step(self, x: Vector, h_prev: Vector, c_prev: Vector) -> tuple[Vector, Vector]:
+        z = list(h_prev) + list(x)
+        f = [sigmoid(v + b) for v, b in zip(matvec(self.wf, z), self.bf)]
+        i = [sigmoid(v + b) for v, b in zip(matvec(self.wi, z), self.bi)]
+        g = [math.tanh(v + b) for v, b in zip(matvec(self.wg, z), self.bg)]
+        o = [sigmoid(v + b) for v, b in zip(matvec(self.wo, z), self.bo)]
+        c = [f[k] * c_prev[k] + i[k] * g[k] for k in range(self.hidden_dim)]
+        h = [o[k] * math.tanh(c[k]) for k in range(self.hidden_dim)]
+        return h, c
+
+class GRUCell:
+    """Cho et al. (2014): Update (z) and Reset (r) gated recurrent unit."""
+
+    def __init__(self, input_dim: int, hidden_dim: int, seed: int = 42) -> None:
+        rng = random.Random(seed)
+        concat_dim = input_dim + hidden_dim
+        self.hidden_dim = hidden_dim
+        self.wz = _init_mat(hidden_dim, concat_dim, rng)
+        self.wr = _init_mat(hidden_dim, concat_dim, rng)
+        self.wh = _init_mat(hidden_dim, concat_dim, rng)
+
+    def step(self, x: Vector, h_prev: Vector) -> Vector:
+        z_in = list(h_prev) + list(x)
+        z = [sigmoid(v) for v in matvec(self.wz, z_in)]
+        r = [sigmoid(v) for v in matvec(self.wr, z_in)]
+        r_h = [r[k] * h_prev[k] for k in range(self.hidden_dim)]
+        h_tilde = [math.tanh(v) for v in matvec(self.wh, r_h + list(x))]
+        return [(1.0 - z[k]) * h_prev[k] + z[k] * h_tilde[k] for k in range(self.hidden_dim)]
