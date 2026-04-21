@@ -34,3 +34,20 @@ def luong_dot_attention(decoder_state: Vector, encoder_states: list[Vector]) -> 
     d = len(encoder_states[0])
     context = [sum(weights[t] * encoder_states[t][j] for t in range(len(encoder_states))) for j in range(d)]
     return context, weights
+
+
+def sinusoidal_positional_encoding(seq_len: int, d_model: int) -> Matrix:
+    """Vaswani et al. (2017) fixed sinusoidal positional encodings."""
+    pe: Matrix = []
+    for pos in range(seq_len):
+        row = []
+        for i in range(d_model):
+            denom = 10000.0 ** ((2 * (i // 2)) / d_model)
+            angle = pos / denom
+            row.append(math.sin(angle) if i % 2 == 0 else math.cos(angle))
+        pe.append(row)
+    return pe
+
+def causal_mask(seq_len: int) -> Matrix:
+    """Upper-triangular mask (`-1e9` for future positions j > i, `0.0` for j <= i)."""
+    return [[0.0 if j <= i else -1e9 for j in range(seq_len)] for i in range(seq_len)]
