@@ -51,3 +51,27 @@ def sinusoidal_positional_encoding(seq_len: int, d_model: int) -> Matrix:
 def causal_mask(seq_len: int) -> Matrix:
     """Upper-triangular mask (`-1e9` for future positions j > i, `0.0` for j <= i)."""
     return [[0.0 if j <= i else -1e9 for j in range(seq_len)] for i in range(seq_len)]
+
+
+def scaled_dot_product_attention(
+    q: Matrix, k: Matrix, v: Matrix, mask: Matrix | None = None
+) -> tuple[Matrix, Matrix]:
+    """Attention(Q, K, V) = softmax((Q K^T) / sqrt(d_k) + mask) V."""
+    seq_q = len(q)
+    seq_k = len(k)
+    d_k = len(q[0])
+    d_v = len(v[0])
+    scale = 1.0 / math.sqrt(d_k)
+
+    attn_weights: Matrix = []
+    for i in range(seq_q):
+        scores = [dot(q[i], k[j]) * scale for j in range(seq_k)]
+        if mask is not None:
+            scores = [scores[j] + mask[i][j] for j in range(seq_k)]
+        attn_weights.append(softmax(scores) if max(scores) != -math.inf else [0.] * seq_k)
+
+    out = [
+        [sum(attn_weights[i][j] * v[j][c] for j in range(seq_k)) for c in range(d_v)]
+        for i in range(seq_q)
+    ]
+    return out, attn_weights

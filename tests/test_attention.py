@@ -14,3 +14,13 @@ def test_position_zero_and_causal_direction():
     assert sinusoidal_positional_encoding(2,4)[0] == [0.,1.,0.,1.]
     mask = causal_mask(3)
     assert mask[0][1] < 0 and mask[2] == [0.,0.,0.]
+
+
+def test_multihead_shapes_and_fully_masked_rows():
+    from ml_masterclass.deep_learning.attention import scaled_dot_product_attention
+    from ml_masterclass.deep_learning.transformer import MultiHeadAttention
+    x = [[1.,0.],[0.,1.]]
+    output, weights = scaled_dot_product_attention(x,x,x,[[0.,float("-inf")],[float("-inf")]*2])
+    assert output == [[1.,0.],[0.,0.]]
+    assert weights[1] == [0.,0.]
+    assert len(MultiHeadAttention(2,2).forward(x,x,x)) == 2
