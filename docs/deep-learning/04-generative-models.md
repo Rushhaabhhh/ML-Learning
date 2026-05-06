@@ -13,3 +13,11 @@ $$
 $$
 
 - Code: `src/ml_masterclass/probabilistic_rl/generative.py`, `bayesian_gp.py`
+
+
+### Wasserstein gradient penalty
+
+Interpolate between a real and a generated sample. Differentiate the
+critic output with respect to that interpolation, then average the
+squared deviation of its gradient norm from one. The helper accepts
+these gradients and returns the weighted penalty for the critic objective.

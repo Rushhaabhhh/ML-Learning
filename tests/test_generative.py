@@ -6,3 +6,11 @@ def test_gaussian_prior_kl_and_elbo_components():
     assert vae_kl_gaussian([2.],[0.]) == pytest.approx(2)
     assert vae_elbo_loss([1.],[0.],[0.],[0.]) == pytest.approx(1)
     assert vae_reparameterize([1.],[0.],seed=17) == vae_reparameterize([1.],[0.],seed=17)
+
+
+def test_gan_probability_losses_and_gradient_penalty():
+    from ml_masterclass.probabilistic_rl.generative import gan_minimax_losses, wasserstein_gradient_penalty
+    d,g = gan_minimax_losses([.9,.8],[.1])
+    assert d > 0 and g > 0
+    assert wasserstein_gradient_penalty([[1.,0.]]) == 0
+    assert wasserstein_gradient_penalty([[0.,0.]]) == 10
