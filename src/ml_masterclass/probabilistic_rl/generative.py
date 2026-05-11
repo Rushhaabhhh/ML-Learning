@@ -44,3 +44,46 @@ def wasserstein_gradient_penalty(gradients: list[Vector], weight: float = 10.0) 
     if not gradients or weight < 0:
         raise ValueError("provide gradients and a nonnegative penalty weight")
     return weight * sum((math.sqrt(sum(value*value for value in grad))-1)**2 for grad in gradients) / len(gradients)
+
+
+class DDPMSchedule:
+    """Ho et al. (2020) linear beta noise schedule for forward noising q(x_t | x_0) & reverse step."""
+
+    def __init__(self, timesteps: int = 100, beta_start: float = 1e-4, beta_end: float = 0.02) -> None:
+        if timesteps < 1 or not 0 < beta_start <= beta_end < 1:
+            raise ValueError("invalid diffusion schedule")
+        self.timesteps = timesteps
+        self.betas = [
+            beta_start + (beta_end - beta_start) * t / max(1, timesteps - 1) for t in range(timesteps)
+        ]
+        self.alphas = [1.0 - b for b in self.betas]
+        self.alpha_bars: list[float] = []
+        prod = 1.0
+        for a in self.alphas:
+            prod *= a
+            self.alpha_bars.append(prod)
+
+    def q_sample(self, x0: Vector, t: int, noise: Vector) -> Vector:
+        """Closed-form forward diffusion: x_t = sqrt(alpha_bar_t) x_0 + sqrt(1 - alpha_bar_t) eps."""
+        ab = self.alpha_bars[t]
+        s1 = math.sqrt(ab)
+        s2 = math.sqrt(1.0 - ab)
+        return [s1 * x + s2 * e for x, e in zip(x0, noise)]
+
+    def predict_x0_from_eps(self, x_t: Vector, t: int, eps_pred: Vector) -> Vector:
+        ab = self.alpha_bars[t]
+        s1 = math.sqrt(ab)
+        s2 = math.sqrt(1.0 - ab)
+        return [(xt - s2 * ep) / s1 for xt, ep in zip(x_t, eps_pred)]
+
+    def reverse_step(self, x_t: Vector, t: int, eps_pred: Vector, noise: Vector) -> Vector:
+        """One reverse Gaussian step using the posterior variance convention."""
+        if not 0 <= t < self.timesteps or len(x_t) != len(eps_pred) or len(x_t) != len(noise):
+            raise ValueError("invalid diffusion step or vector lengths")
+        alpha, beta, ab = self.alphas[t], self.betas[t], self.alpha_bars[t]
+        previous = self.alpha_bars[t-1] if t else 1.0
+        deviation = math.sqrt(beta * (1-previous) / (1-ab))
+        return [
+            (x - beta*eps / math.sqrt(1-ab)) / math.sqrt(alpha) + deviation*z
+            for x,eps,z in zip(x_t,eps_pred,noise)
+        ]

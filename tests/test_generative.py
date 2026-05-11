@@ -14,3 +14,11 @@ def test_gan_probability_losses_and_gradient_penalty():
     assert d > 0 and g > 0
     assert wasserstein_gradient_penalty([[1.,0.]]) == 0
     assert wasserstein_gradient_penalty([[0.,0.]]) == 10
+
+
+def test_forward_noise_and_terminal_reverse_step():
+    from ml_masterclass.probabilistic_rl.generative import DDPMSchedule
+    schedule = DDPMSchedule(timesteps=10)
+    x0, noise = [1.,-2.], [.1,.4]
+    xt = schedule.q_sample(x0,0,noise)
+    assert schedule.reverse_step(xt,0,noise,[100.,100.]) == pytest.approx(x0)
