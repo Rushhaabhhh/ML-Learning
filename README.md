@@ -57,7 +57,7 @@ Track links are added as the relevant lessons land.
 | **10** | [`docs/deep-learning/02-cnn-vision-architectures.md`](docs/deep-learning/02-cnn-vision-architectures.md) | `src/ml_masterclass/deep_learning/` | Conv2D forward/backward, Max/Avg/GlobalAvgPool, Depthwise Separable, ResNet Skip Block, Mini-CNN |
 | **11** | [`docs/deep-learning/03-sequences-attention-transformers.md`](docs/deep-learning/03-sequences-attention-transformers.md) | `src/ml_masterclass/deep_learning/` | Vanilla RNN/BPTT, LSTM/GRU, Bahdanau/Luong Attention, Sinusoidal PE, Multi-Head Pre-LN Transformer |
 | **12** | [`docs/deep-learning/04-generative-models.md`](docs/deep-learning/04-generative-models.md), [`05-reinforcement-learning.md`](docs/deep-learning/05-reinforcement-learning.md) | `src/ml_masterclass/probabilistic_rl/` | VAE ELBO, GAN/WGAN-GP, DDPM Noise Schedule, Bayesian Linear & GP, Bandits, Q-Learning & SARSA |
-| **13-14** | [`docs/ml-systems/02-interpretability-drift.md`](docs/ml-systems/02-interpretability-drift.md), `03-ml-system-design.md`, `04-ml-interview-guide.md` | `src/ml_masterclass/interpretability_ops/` | Permutation Importance, Exact Shapley Values, PSI & KS Drift, ML System Design, Case Studies |
+| **13-14** | [`docs/ml-systems/02-interpretability-drift.md`](docs/ml-systems/02-interpretability-drift.md), [`03-ml-system-design.md`](docs/ml-systems/03-ml-system-design.md), `04-ml-interview-guide.md` | `src/ml_masterclass/interpretability_ops/` | Permutation Importance, Exact Shapley Values, PSI & KS Drift, ML System Design, Case Studies |
 
 ---
 
